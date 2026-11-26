@@ -398,10 +398,6 @@
     s.append(art(0));
     s.append(el("p", "eyebrow", "שאלון היכרות לבניית אתר"), el("h1", null, "בואו נכיר את העסק שלכם"));
     const body = el("div"); body.style.marginTop = "22px";
-    [
-      ["lead", "שלום, ותודה שאתם מקדישים לזה כמה דקות."],
-      [null, "זה הרגע לעצור ולחשוב על העסק שלכם, ולתת לאיש מקצוע להפוך את זה לאתר שעובד בשבילכם."],
-    ].forEach(([c, t]) => body.append(el("p", c, t)));
     const sig = el("div", "sig", "דולב"); sig.append(el("span", null, "דולב שירותי תוכנה"));
     body.append(sig);
     const facts = el("ul", "facts");
