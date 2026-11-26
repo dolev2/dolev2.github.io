@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>שאלון היכרות לבניית אתר | דולב שירותי תוכנה</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  /* עמודה אחת שקטה על רקע תכלכל; כל שלב הוא דף לבן אחד. כחול עמוק לטקסט ולפעולה, תכלת לבחירה. */
+  :root {
+    --ground: #f1f5fa;
+    --paper: #ffffff;
+    --ink: #0e2444;
+    --muted: #5a6a80;
+    --line: #d9e3ee;
+    --accent: #1f4f8f;
+    --on-accent: #ffffff;
+    --sky: #7fb6e4;
+    --sky-soft: #e8f2fb;
+    --bad: #a3392d;
+    --sans: "Assistant", "Segoe UI", Arial, sans-serif;
+    --ground-end: #d6e8f7;
+    --bg: color-mix(in srgb, var(--ground-end) calc(var(--p) * 100%), var(--ground));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --ground: #0a1524; --ground-end: #13305a; --paper: #0f1e33; --ink: #e5edf7; --muted: #98a9c0; --line: #233752;
+      --accent: #8cc2ee; --on-accent: #0a1524; --sky: #8cc2ee; --sky-soft: #15304f; --bad: #f08d80;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ground: #0a1524; --ground-end: #13305a; --paper: #0f1e33; --ink: #e5edf7; --muted: #98a9c0; --line: #233752;
+    --accent: #8cc2ee; --on-accent: #0a1524; --sky: #8cc2ee; --sky-soft: #15304f; --bad: #f08d80;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  /* הרקע מתכהה מעט בכל שלב: מלבן כמעט, לתכלת, עד הסיום */
+  @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+  :root { --p: 0; transition: --p .8s ease; }
+  html, body { background: var(--ground); background: var(--bg); }
+  body {
+    margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 48px;
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ground); background: var(--bg); }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  /* כותרת קבועה: השם, ופס ההתקדמות */
+  .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--ground); background: var(--bg); padding-block: 18px 14px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+  .mark { font-family: var(--sans); font-size: 22px; font-weight: 700; }
+  .mark small { font-family: var(--sans); font-size: 14px; font-weight: 600; color: var(--muted); margin-inline-start: 6px; letter-spacing: .04em; }
+  .where { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 12px; }
+  .bar[hidden] { display: none; }
+  .bar button { height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--line); cursor: pointer; }
+  .bar button.done { background: var(--sky); }
+  .bar button.now { background: var(--accent); }
+  .bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .sheet { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: clamp(22px, 5vw, 48px); }
+  /* ציור קו לכל שלב, בפינה שמול הכותרת */
+  .art { position: absolute; top: clamp(14px, 3vw, 26px); left: clamp(14px, 3vw, 30px); width: 168px; height: 168px; fill: none; stroke: var(--sky); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .art .d { stroke: var(--accent); stroke-width: 1.8; }
+  .art .f { fill: var(--sky-soft); stroke: none; }
+  .art .s { fill: var(--sky); stroke: none; opacity: .55; }
+  .art :not(.f):not(.s):not([stroke-dasharray]) { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .sheet:not([hidden]) .art :not(.f):not(.s):not([stroke-dasharray]) { animation: draw 1.6s ease-out both; }
+  .sheet:not([hidden]) .art .f, .sheet:not([hidden]) .art .s { animation: rise .9s ease-out both; transform-box: fill-box; transform-origin: center; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes rise { from { opacity: 0; transform: scale(.85); } }
+  .sheet .eyebrow, .sheet h1, .sheet h2, .sheet .intro { padding-inline-end: 180px; }
+  .eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+  h1, h2 { font-family: var(--sans); font-weight: 300; text-wrap: balance; margin: 0; line-height: 1.25; }
+  h1 { font-size: clamp(30px, 6vw, 42px); }
+  h2 { font-size: clamp(26px, 5vw, 34px); }
+  .intro { margin: 10px 0 0; color: var(--muted); max-width: 60ch; }
+
+  /* מכתב הפתיחה */
+  .letter p { margin: 0 0 14px; max-width: 60ch; }
+  .letter .lead { font-size: 19px; }
+  .sig { margin-top: 22px; font-family: var(--sans); font-size: 26px; font-weight: 300; }
+  .sig span { display: block; font-family: var(--sans); font-size: 14px; color: var(--muted); }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 26px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 15px; color: var(--muted); }
+  .facts b { color: var(--ink); font-weight: 700; }
+
+  /* שאלות */
+  .items { display: grid; gap: 30px; margin-top: 30px; }
+  .q { display: grid; gap: 8px; }
+  .label { font-weight: 700; font-size: 17px; }
+  .why { margin: -4px 0 2px; font-size: 14.5px; color: var(--muted); max-width: 62ch; }
+  .why::before { content: "למה אני שואל: "; font-weight: 700; color: var(--accent); }
+  input[type=text], input[type=email], textarea {
+    width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--paper); color: var(--ink); font: inherit; font-size: 16px;
+  }
+  textarea { resize: vertical; line-height: 1.55; }
+  input[type=text]:focus, input[type=email]:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--sky-soft); }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
+  .fields .q { gap: 6px; }
+  .fields .label { font-size: 15px; }
+
+  /* בחירה אחת: גלולות */
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .yn { display: grid; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .yn:last-child { border-bottom: 0; padding-bottom: 0; }
+  .pill, .tile { position: relative; cursor: pointer; }
+  .pill input, .tile input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .pill span { display: inline-block; padding: 7px 18px; border: 1px solid var(--line); border-radius: 99px; font-size: 15.5px; background: var(--paper); transition: background .15s, border-color .15s; }
+  .pill:hover span { border-color: var(--sky); }
+  .pill input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .pill input:focus-visible + span, .tile input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* בחירה מרובה: אריחים */
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tiles.three { grid-template-columns: repeat(3, 1fr); }
+  .tile span { display: flex; align-items: center; gap: 10px; height: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 15.5px; background: var(--paper); transition: background .15s, border-color .15s; }
+  .tile span::before { content: ""; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--sky); border-radius: 5px; background: var(--paper) center / 12px no-repeat; }
+  .tile:hover span { border-color: var(--sky); }
+  .tile input:checked + span { background: var(--sky-soft); border-color: var(--accent); }
+  .tile input:checked + span::before { background-color: var(--accent); border-color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.2l2.6 2.6L10 3.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .other { grid-column: 1 / -1; }
+
+  /* ניווט */
+  .nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 36px; flex-wrap: wrap; }
+  .btn { padding: 12px 26px; border: 1.5px solid var(--accent); border-radius: 99px; background: var(--paper); color: var(--accent); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); }
+  .btn.quiet { border-color: transparent; background: transparent; color: var(--muted); font-weight: 600; padding-inline: 10px; }
+  [hidden] { display: none !important; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .nav .btn.primary { margin-inline-start: auto; }
+
+  /* סיום ושליחה */
+  .count { margin: 22px 0 0; padding: 16px 18px; border-radius: 10px; background: var(--sky-soft); font-variant-numeric: tabular-nums; }
+  .send { display: grid; gap: 14px; margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--line); }
+  .send h3 { margin: 0; font-family: var(--sans); font-size: 22px; font-weight: 400; }
+  .send-box { display: grid; gap: 12px; }
+  .done { display: grid; gap: 10px; padding: 22px 24px; border-radius: 12px; background: var(--sky-soft); outline: none; }
+  .done-title { margin: 0; font-family: var(--sans); font-size: 24px; font-weight: 400; display: flex; align-items: center; gap: 10px; }
+  .done-title::before { content: ""; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent) center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.2l2.6 2.6L10 3.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .done-q { margin: 4px 0 2px; }
+  .done-to { margin: -4px 0 0; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+  #save-status { margin: 0; }
+  #save-status.ok { color: var(--accent); font-weight: 700; }
+  #save-status.bad { color: var(--bad); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #status { margin: 0; min-height: 1.6em; }
+  #status.bad { color: var(--bad); }
+  #status.ok { color: var(--accent); font-weight: 700; }
+
+  /* העמוד שממנו נבנה ה-PDF: תמיד בהיר, מחוץ למסך */
+  #pdf { position: absolute; top: 0; left: -10000px; width: 794px; direction: rtl; }
+  #pdf .blk { padding: 0 56px; background: #fff; color: #0e2444; font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+  #pdf .ph { padding-top: 48px; padding-bottom: 18px; }
+  #pdf .ph .mk { font-family: var(--sans); font-size: 22px; font-weight: 700; }
+  #pdf .ph .mk small { font-family: var(--sans); font-size: 13px; color: #5a6a80; margin-inline-start: 6px; }
+  #pdf .ph h1 { font-size: 32px; margin-top: 18px; }
+  #pdf .ph p { margin: 4px 0 0; color: #5a6a80; }
+  #pdf .ph hr { border: 0; border-top: 2px solid #1f4f8f; margin: 18px 0 0; }
+  #pdf .st { padding-top: 22px; }
+  #pdf .st h2 { font-weight: 400; font-size: 22px; color: #1f4f8f; padding-bottom: 6px; border-bottom: 1px solid #d9e3ee; margin-bottom: 4px; }
+  #pdf .row { padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid #eef3f8; }
+  #pdf .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  #pdf .row .ql { font-weight: 700; }
+  #pdf .row .ans { margin-top: 3px; white-space: pre-wrap; }
+  #pdf .row .empty { color: #a0acbd; }
+  #pdf .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  #pdf .opt { padding: 2px 12px; border: 1px solid #d9e3ee; border-radius: 99px; color: #8a97a8; font-size: 13.5px; }
+  #pdf .opt.on { background: #1f4f8f; border-color: #1f4f8f; color: #fff; font-weight: 700; }
+
+  .loading { margin: 0 0 12px; color: var(--muted); }
+  .loading.bad { color: var(--bad); }
+
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .fields, .tiles, .tiles.three { grid-template-columns: 1fr; }
+    .nav .btn { flex: 1 1 auto; }
+    .art { width: 84px; height: 84px; }
+    .sheet .eyebrow, .sheet h1, .sheet h2, .sheet .intro { padding-inline-end: 88px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .sheet:not([hidden]) .art * { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap" dir="rtl" lang="he">
+  <div class="top">
+    <div class="brand">
+      <div class="mark">דולב<small>שירותי תוכנה</small></div>
+      <div class="where" id="where"></div>
+    </div>
+    <div class="bar" id="bar" hidden></div>
+  </div>
+  <main id="steps"></main>
+</div>
+<div id="pdf" aria-hidden="true"></div>
+
+<!-- השאלות. שינוי בשאלות נעשה כאן וגם ב-templates/website-brief.html (הגרסה להדפסה). -->
+<script type="application/json" id="brief-data">
+[
+  {"title": "פרטי העסק", "intro": "נתחיל בהיכרות קצרה.", "items": [
+    {"t": "fields", "fields": ["שם העסק", "תחום", "שם מלא", "תפקיד בעסק", "טלפון", "אימייל", "אזור פעילות", "תאריך"]}
+  ]},
+  {"title": "על העסק", "intro": "ספרו לי על העסק במילים שלכם, כמו שהייתם מספרים לחבר.", "items": [
+    {"t": "text", "label": "ספרו לי על העסק: איך הוא התחיל ומה אתם עושים", "why": "הסיפור שלכם הוא מה שיבדיל את האתר מכל אתר אחר. ממנו נבנה את הטקסטים ואת האווירה.", "rows": 4},
+    {"t": "text", "label": "מה אתם מוכרים או נותנים (מוצרים, שירותים)", "rows": 3},
+    {"t": "text", "label": "מי הלקוחות שלכם (גיל, אזור, פרטיים או עסקים)", "why": "האתר נבנה בשביל מי שיקרא אותו. מבוגרים, צעירים ועסקים מחפשים דברים שונים.", "rows": 2},
+    {"t": "text", "label": "למה לקוחות בוחרים דווקא בכם", "why": "את זה נשים במקום הכי בולט באתר.", "rows": 2},
+    {"t": "text", "label": "מתחרים עיקריים (שמות או אתרים)", "why": "כדי לדעת מה כבר קיים בשוק, ואיך לבלוט לידו.", "rows": 2}
+  ]},
+  {"title": "מה כבר יש לכם", "intro": "כדי לבנות על מה שכבר קיים, ולא להתחיל מאפס.", "items": [
+    {"t": "yn", "label": "יש לעסק אתר היום", "options": ["כן", "לא"]},
+    {"t": "yn", "label": "יש לכם כתובת אתר (דומיין) בבעלות העסק", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "yn", "label": "יש לכם כתובת מייל עם שם העסק", "options": ["כן", "לא", "רוצים"]},
+    {"t": "yn", "label": "יש לעסק עמוד בגוגל (מופיע בגוגל מפות)", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "text", "label": "אם יש אתר: מה הכתובת שלו, מה טוב בו ומה מפריע לכם", "rows": 3},
+    {"t": "text", "label": "באילו רשתות חברתיות אתם פעילים (פייסבוק, אינסטגרם, טיקטוק, לינקדאין)", "rows": 1}
+  ]},
+  {"title": "מה האתר צריך להשיג", "intro": "אפשר לסמן כמה.", "items": [
+    {"t": "checks", "label": "מטרות האתר", "options": ["להביא פניות ולקוחות חדשים", "למכור מוצרים באתר", "לקבוע תורים או פגישות", "להציג את העסק ולבנות אמון", "להציג עבודות (תיק עבודות, גלריה)", "לתת מידע ללקוחות קיימים", "לגייס עובדים", "להופיע בגוגל בחיפושים בתחום"], "other": true},
+    {"t": "text", "label": "אם מבקר באתר עושה רק דבר אחד, מה הייתם רוצים שזה יהיה", "why": "כל עמוד באתר יוביל בסוף לפעולה הזו.", "rows": 1},
+    {"t": "text", "label": "איך תדעו בעוד חצי שנה שהאתר הצליח", "why": "כך נדע יחד מה למדוד אחרי שהאתר עולה.", "rows": 2}
+  ]},
+  {"title": "מיתוג ועיצוב", "intro": "איך העסק נראה, ואיך הוא צריך להרגיש.", "items": [
+    {"t": "yn", "label": "יש לעסק לוגו", "options": ["כן", "לא"]},
+    {"t": "yn", "label": "צריך גם עיצוב של לוגו חדש", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "yn", "label": "יש לעסק צבעים ופונטים קבועים", "options": ["כן", "לא"]},
+    {"t": "yn", "label": "צריך גם עיצוב לכרטיס ביקור, פוסטים או חומרים מודפסים", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "checks", "label": "האווירה שהאתר צריך לשדר", "show": true, "cols": 3, "options": ["מקצועי ורציני", "יוקרתי", "חם ומשפחתי", "צעיר ושמח", "נקי ומינימליסטי", "טכנולוגי וחדשני"], "other": true},
+    {"t": "text", "label": "צבעים שאתם אוהבים, וצבעים שלא", "rows": 1},
+    {"t": "text", "label": "אתרים שאתם אוהבים, ומה אתם אוהבים בהם (לא חייב מהתחום)", "why": "אין צורך במונחים מקצועיים. \"אוהב את התמונות הגדולות\" היא תשובה מצוינת.", "rows": 3},
+    {"t": "text", "label": "אתרים או סגנון שאתם לא רוצים", "rows": 2}
+  ]},
+  {"title": "עמודים באתר", "intro": "מה שלא בטוח, השאירו ריק ונחליט יחד.", "items": [
+    {"t": "checks", "label": "עמודים", "cols": 3, "options": ["דף בית", "אודות", "שירותים", "מוצרים או קטלוג", "מחירון", "גלריה או עבודות", "המלצות לקוחות", "שאלות נפוצות", "בלוג או מאמרים", "צוות", "דרושים", "צור קשר"], "other": true},
+    {"t": "yn", "label": "האתר צריך עוד שפות מלבד עברית", "options": ["כן", "לא"]},
+    {"t": "text", "label": "אם כן, אילו שפות", "rows": 1}
+  ]},
+  {"title": "מה האתר צריך לעשות", "intro": "אפשר לסמן כמה.", "items": [
+    {"t": "checks", "label": "יכולות באתר", "options": ["טופס השארת פרטים", "כפתור וואטסאפ", "כפתור חיוג", "מפה והוראות הגעה", "קביעת תור או פגישה", "חנות ותשלום באתר", "הצגת ביקורות מגוגל", "הרשמה לדיוור", "צ'אט עם העסק", "אזור אישי ללקוחות", "חיבור לרשתות החברתיות", "הורדת קבצים (קטלוג, מחירון)"], "other": true},
+    {"t": "text", "label": "לאן תרצו שהפניות יגיעו (מייל, וואטסאפ, טלפון, מערכת קיימת)", "why": "פנייה שמגיעה למקום שאתם כבר בודקים כל יום לא הולכת לאיבוד.", "rows": 1}
+  ]},
+  {"title": "תוכן", "intro": "טקסטים ותמונות. גם \"אין לנו כלום עדיין\" היא תשובה טובה, ונמצא פתרון.", "items": [
+    {"t": "yn", "label": "מי כותב את הטקסטים", "options": ["אנחנו", "צריך עזרה", "צריך כתיבה מלאה"]},
+    {"t": "yn", "label": "יש תמונות מקצועיות של העסק, המוצרים או הצוות", "why": "התמונות קובעות הרבה מהרושם הראשון, ולכן כדאי לתכנן אותן מוקדם.", "options": ["כן", "חלקית", "לא"]},
+    {"t": "yn", "label": "צריך צילום מקצועי", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "yn", "label": "אפשר להשתמש בתמונות ממאגר", "options": ["כן", "לא"]},
+    {"t": "yn", "label": "יש סרטונים שתרצו להציג", "options": ["כן", "לא"]},
+    {"t": "yn", "label": "יש המלצות של לקוחות שאפשר לפרסם", "options": ["כן", "לא"]}
+  ]},
+  {"title": "שיווק וחשיפה", "intro": "אפשר לסמן כמה.", "items": [
+    {"t": "checks", "label": "שיווק", "options": ["קידום אורגני בגוגל", "פתיחה או שיפור של עמוד העסק בגוגל", "פרסום ממומן (גוגל, פייסבוק, אינסטגרם)", "דיוור ללקוחות", "עוד לא, רק אתר בשלב הזה"]},
+    {"t": "text", "label": "איך לקוחות מגיעים אליכם היום", "why": "כדי שהאתר יחזק את מה שכבר עובד לכם.", "rows": 2}
+  ]},
+  {"title": "אחרי שהאתר עולה", "intro": "מה קורה ביום שאחרי ההשקה.", "items": [
+    {"t": "yn", "label": "תרצו לעדכן תוכן באתר בעצמכם", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "yn", "label": "צריך הדרכה על עדכון האתר", "options": ["כן", "לא"]},
+    {"t": "yn", "label": "תרצו לדעת כמה אנשים נכנסים לאתר, מאיפה הגיעו ומה עשו בו", "why": "כך נדע אילו עמודים עובדים, ומה כדאי לשפר.", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "yn", "label": "תרצו לקבל על זה דוח קבוע (למשל פעם בחודש)", "options": ["כן", "לא"]},
+    {"t": "yn", "label": "תרצו שירות קבוע של תחזוקה ועדכונים", "options": ["כן", "לא", "לא בטוח"]},
+    {"t": "text", "label": "מה ישתנה באתר לאורך הזמן, וכל כמה זמן (מבצעים, מוצרים, מאמרים)", "rows": 2}
+  ]},
+  {"title": "לוח זמנים ותקציב", "intro": "כדי להציע לכם פתרון שמתאים גם ללוח הזמנים וגם לתקציב.", "items": [
+    {"t": "text", "label": "מתי האתר צריך לעלות, ויש אירוע או תאריך שקשור לזה", "rows": 1},
+    {"t": "text", "label": "תקציב משוער לפרויקט", "why": "טווח משוער עוזר לי להציע את מה שייתן לכם הכי הרבה בתוך המסגרת. אפשר גם לכתוב \"עוד לא יודעים\".", "rows": 1},
+    {"t": "text", "label": "מי מקבל את ההחלטות ומאשר את העיצוב", "rows": 1}
+  ]},
+  {"title": "עוד משהו", "intro": "המקום לכל מה שלא שאלתי.", "items": [
+    {"t": "text", "label": "מה עוד חשוב לכם שאדע: משאלות, חששות, או ניסיון קודם עם בניית אתר", "why": "אם הייתה לכם בעבר חוויה לא טובה, ספרו לי. כך אדאג שהפעם זה ירגיש אחרת.", "rows": 5}
+  ]}
+]
+</script>
+
+<script>
+(() => {
+  // הכתובת של השרת ב-Google Apps Script (apps-script/Code.gs). נכתבת כאן אחרי הפרסום שלו
+  const SCRIPT_URL = "";
+  const DRAFT_KEY = "website-brief-draft-v2";
+  // המזהה של השאלון הזה בגיליון. נשמר בדפדפן, כדי ששליחה חוזרת תעדכן את אותה שורה
+  const ID_KEY = DRAFT_KEY + "-id";
+  const STEPS = JSON.parse(document.getElementById("brief-data").textContent);
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let uid = 0;
+  const nextId = () => "f" + (++uid);
+
+  /* ---------- בניית המסכים ---------- */
+  function textQ(label, rows, why) {
+    const q = el("div", "q");
+    const id = nextId();
+    const l = el("label", "label", label); l.htmlFor = id;
+    q.append(l);
+    if (why) q.append(el("p", "why", why));
+    const c = rows > 1 ? el("textarea") : el("input");
+    if (rows > 1) c.rows = rows; else c.type = "text";
+    c.id = id; c.dataset.q = label;
+    q.append(c);
+    return q;
+  }
+  function choice(type, cls, name, opt) {
+    const lab = el("label", cls);
+    const i = el("input"); i.type = type; i.name = name; i.value = opt; i.id = nextId();
+    lab.append(i, el("span", null, opt));
+    return lab;
+  }
+  function item(it) {
+    if (it.t === "fields") {
+      const g = el("div", "fields");
+      it.fields.forEach((f) => g.append(textQ(f, 1)));
+      return g;
+    }
+    if (it.t === "text") return textQ(it.label, it.rows || 1, it.why);
+    const name = "g" + (++uid);
+    if (it.t === "yn") {
+      const box = el("div", "yn"); box.setAttribute("role", "radiogroup");
+      const l = el("div", "label", it.label); l.id = name + "-l"; box.setAttribute("aria-labelledby", l.id);
+      box.append(l);
+      if (it.why) box.append(el("p", "why", it.why));
+      const p = el("div", "pills");
+      it.options.forEach((o) => p.append(choice("radio", "pill", name, o)));
+      box.append(p); box.dataset.q = it.label;
+      return box;
+    }
+    const box = el("fieldset", "q checks"); box.style.border = "0"; box.style.margin = "0"; box.style.padding = "0";
+    box.dataset.q = it.label;
+    if (it.show) { const lg = el("legend", "label", it.label); lg.style.padding = "0"; lg.style.marginBottom = "8px"; box.append(lg); }
+    const t = el("div", it.cols === 3 ? "tiles three" : "tiles");
+    it.options.forEach((o) => t.append(choice("checkbox", "tile", name, o)));
+    box.append(t);
+    if (it.other) {
+      const o = el("div", "other"); const id = nextId();
+      const inp = el("input"); inp.type = "text"; inp.id = id; inp.placeholder = "משהו אחר? כתבו כאן"; inp.setAttribute("aria-label", it.label + ": אחר"); inp.dataset.other = "1";
+      o.append(inp); t.append(o);
+    }
+    return box;
+  }
+
+  const main = $("steps");
+
+  // ציורי הקו: פתיחה, 12 השלבים לפי הסדר, וסיום. viewBox של 120 על 120.
+  const ART = [
+    // פתיחה: חתימה, קו תחתון, וחוד עט
+    '<circle class="f" cx="96" cy="72" r="48"/><path class="d" d="M14 104c18-40 40-60 46-42s-18 46-6 50 24-54 40-54-2 46 14 46 18-16 30-26"/><path d="M22 128h104M30 136h60" /><path d="M126 66l18-18 8 8-18 18-11 3z"/><path d="M134 58l8 8"/><circle class="s" cx="24" cy="38" r="3"/><circle class="s" cx="40" cy="26" r="2"/>',
+    // פרטי העסק: כרטיס ביקור
+    '<rect class="f" x="30" y="44" width="116" height="74" rx="9"/><rect class="d" x="16" y="32" width="116" height="74" rx="9"/><circle cx="46" cy="62" r="12"/><path d="M30 92c3-12 29-12 32 0"/><path d="M74 56h44M74 68h32M74 80h38"/><circle class="s" cx="118" cy="44" r="4"/><path d="M32 128h96" stroke-dasharray=".05 .04"/>',
+    // על העסק: בועת שיחה עם מרכאות
+    '<circle class="f" cx="88" cy="78" r="52"/><path class="d" d="M28 30h104a10 10 0 0 1 10 10v56a10 10 0 0 1-10 10H70l-24 20v-20H28a10 10 0 0 1-10-10V40a10 10 0 0 1 10-10z"/><path d="M52 66a8 8 0 1 1 8 8c0 9-5 14-12 17M84 66a8 8 0 1 1 8 8c0 9-5 14-12 17"/><path d="M104 60h20M104 72h14"/><circle class="s" cx="140" cy="128" r="4"/><circle class="s" cx="128" cy="140" r="2.5"/>',
+    // מה כבר יש: שרטוט בית עם קו מידה
+    '<rect class="f" x="40" y="68" width="84" height="58"/><path class="d" d="M22 72 80 26l58 46"/><rect class="d" x="36" y="66" width="88" height="60"/><path d="M100 46V30h12v26"/><rect x="70" y="92" width="20" height="34"/><rect x="46" y="80" width="16" height="16"/><path d="M54 80v16M46 88h16"/><rect x="98" y="80" width="16" height="16"/><path d="M106 80v16M98 88h16"/><path d="M36 142h88M36 137v10M124 137v10"/><path d="M14 126h132"/>',
+    // מטרות: מצפן
+    '<circle class="f" cx="80" cy="80" r="56"/><circle class="d" cx="80" cy="80" r="52"/><circle cx="80" cy="80" r="40"/><path class="d" d="M80 40l12 40-12 40-12-40z"/><path class="s" d="M80 40l12 40H68z"/><circle cx="80" cy="80" r="4"/><path d="M80 22v8M80 130v8M22 80h8M130 80h8M39 39l5 5M116 116l5 5M121 39l-5 5M44 116l-5 5"/>',
+    // מיתוג ועיצוב: מניפת גוונים וחוד עט
+    '<circle class="f" cx="70" cy="88" r="54"/><g transform="rotate(-24 58 132)"><rect class="d" x="44" y="28" width="28" height="104" rx="6"/><rect class="s" x="44" y="28" width="28" height="30" rx="6"/></g><g transform="rotate(-6 58 132)"><rect class="d" x="44" y="28" width="28" height="104" rx="6"/><rect class="f" x="45" y="29" width="26" height="30" rx="5"/></g><g transform="rotate(12 58 132)"><rect class="d" x="44" y="28" width="28" height="104" rx="6"/></g><circle cx="58" cy="120" r="4"/><path d="M128 22l14 14-28 46-14-14z"/><path d="M100 68l-8 22 22-8M110 52l14 14"/>',
+    // עמודים: דפים מונחים, ועל העליון כותרת ותמונה
+    '<rect class="f" x="56" y="16" width="76" height="96" rx="4"/><rect x="46" y="26" width="76" height="96" rx="4"/><rect class="d" x="28" y="40" width="76" height="100" rx="4"/><rect class="s" x="38" y="50" width="56" height="8" rx="2"/><path d="M38 70h56M38 80h40"/><rect x="38" y="92" width="56" height="36" rx="2"/><path d="M40 124l14-16 10 10 8-8 20 14"/><circle cx="82" cy="102" r="4"/>',
+    // מה האתר עושה: רשת חיבורים וסמן
+    '<circle class="f" cx="76" cy="76" r="56"/><path d="M30 46 72 26l46 26-60 52 52 12M30 46l28 58M72 26l46 26M118 52l-8 64M30 46l42-20"/><circle class="d" cx="30" cy="46" r="8"/><circle class="d" cx="72" cy="26" r="8"/><circle class="d" cx="118" cy="52" r="8"/><circle class="d" cx="58" cy="104" r="8"/><circle class="d" cx="110" cy="116" r="8"/><circle class="s" cx="72" cy="26" r="4"/><path d="M126 116v30l8-8 7 14 6-3-7-14h11z"/>',
+    // תוכן: צמצם של מצלמה ושורות טקסט
+    '<circle class="f" cx="70" cy="68" r="52"/><circle class="d" cx="70" cy="66" r="44"/><path d="M70 22l20 34M114 66l-36 6M92 104 70 78M48 104l14-30M26 66l38-4M48 28l22 32"/><circle cx="70" cy="66" r="16"/><circle class="s" cx="70" cy="66" r="6"/><path d="M112 118h36M112 130h28M112 142h34"/><path d="M14 142h80"/>',
+    // שיווק: גלים מתרחבים ואנשים סביבם
+    '<circle class="f" cx="66" cy="84" r="58"/><circle class="d" cx="66" cy="84" r="8"/><circle cx="66" cy="84" r="24"/><circle cx="66" cy="84" r="40"/><circle cx="66" cy="84" r="56" stroke-dasharray=".02 .03"/><circle class="s" cx="128" cy="40" r="5"/><circle class="s" cx="142" cy="74" r="4"/><circle class="s" cx="132" cy="112" r="5"/><circle class="s" cx="104" cy="146" r="4"/><path d="M128 50v8M142 82v6M132 122v8"/>',
+    // אחרי ההשקה: נבט בעציץ, ושמש
+    '<circle class="f" cx="76" cy="80" r="54"/><path class="d" d="M50 118h52l-6 30H56z"/><path class="d" d="M76 118V64"/><path d="M76 96c-24-2-34-18-32-32 20 2 32 16 32 32z"/><path d="M76 78c4-22 22-36 40-36 0 22-18 34-40 36z"/><path d="M60 82l16 14M100 50 76 78"/><circle cx="128" cy="30" r="10"/><path d="M128 12v6M128 42v6M110 30h6M140 30h6M116 18l4 4M136 38l4 4"/>',
+    // לוח זמנים ותקציב: שעון חול ולוח שנה
+    '<rect class="f" x="70" y="34" width="76" height="70" rx="6"/><rect x="70" y="34" width="76" height="70" rx="6"/><path d="M70 50h76M88 28v12M128 28v12"/><circle class="s" cx="86" cy="64" r="3"/><circle class="s" cx="102" cy="64" r="3"/><circle class="s" cx="118" cy="64" r="3"/><circle class="s" cx="86" cy="80" r="3"/><circle class="s" cx="102" cy="80" r="3"/><path class="d" d="M18 22h48M18 138h48M24 22c0 32 38 36 38 58s-38 26-38 58M60 22c0 32-38 36-38 58s38 26 38 58"/><path class="s" d="M30 134c4-14 20-14 24 0z"/><path d="M42 84v30"/>',
+    // עוד משהו: דלת פתוחה, אור ומדרגות
+    '<path class="f" d="M46 130h70l30 20H34z"/><rect class="d" x="44" y="18" width="64" height="112"/><path class="d" d="M44 18l36 12v112l-36-12z"/><circle cx="70" cy="80" r="3"/><path d="M108 40l30-14M108 74h34M108 108l30 14"/><path d="M20 140h120M30 150h100"/>',
+    // סיום: מעטפה, מכתב יוצא ממנה, וחותם
+    '<circle class="f" cx="80" cy="86" r="56"/><rect x="40" y="22" width="80" height="64" rx="4"/><path d="M52 38h56M52 50h44M52 62h50"/><rect class="d" x="20" y="64" width="120" height="76" rx="6"/><path class="d" d="M20 70l60 42 60-42"/><circle class="d" cx="80" cy="112" r="10"/><path d="M75 112l4 4 7-8"/><path d="M146 30l6-6M150 46h8M136 18l2-8"/>'
+  ];
+  function art(i) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 160 160"); svg.setAttribute("class", "art"); svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = ART[i];
+    svg.querySelectorAll("path:not(.f):not(.s), rect:not(.f):not(.s), circle:not(.f):not(.s)").forEach((n) => n.setAttribute("pathLength", "1"));
+    return svg;
+  }
+  const screens = [];
+
+  // מסך פתיחה
+  {
+    const s = el("section", "sheet letter");
+    s.append(art(0));
+    s.append(el("p", "eyebrow", "שאלון היכרות לבניית אתר"), el("h1", null, "בואו נכיר את העסק שלכם"));
+    const body = el("div"); body.style.marginTop = "22px";
+    [
+      ["lead", "שלום, ותודה שאתם מקדישים לזה כמה דקות."],
+      [null, "אתר טוב מתחיל בהקשבה. לפני שאני מעצב שורה אחת, חשוב לי להבין מה אתם עושים, בשביל מי, ומה הכי חשוב לכם."],
+      [null, "אין כאן תשובות נכונות או לא נכונות. כתבו במילים שלכם, כמו בשיחה. מה שעוד לא ידוע, סמנו \"לא בטוח\" ונחליט עליו יחד."],
+      [null, "אני קורא כל תשובה בעיון, ואת כולן נעבור יחד בפגישה."],
+    ].forEach(([c, t]) => body.append(el("p", c, t)));
+    const sig = el("div", "sig", "דולב"); sig.append(el("span", null, "דולב שירותי תוכנה"));
+    body.append(sig);
+    const facts = el("ul", "facts");
+    [["12", " שלבים קצרים"], ["כ-15", " דקות"], ["", "אפשר לחזור לכל שלב ולתקן"]].forEach(([b, t]) => { const li = el("li"); if (b) li.append(el("b", null, b)); li.append(t); facts.append(li); });
+    const nav = el("div", "nav"); const go = el("button", "btn primary", "בואו נתחיל"); go.type = "button"; go.onclick = () => show(1);
+    nav.append(go);
+    s.append(body, facts, nav);
+    screens.push(s);
+  }
+  // שלבי השאלות
+  STEPS.forEach((st, i) => {
+    const s = el("section", "sheet step"); s.dataset.title = st.title;
+    s.append(art(i + 1));
+    s.append(el("p", "eyebrow", "שלב " + (i + 1) + " מתוך " + STEPS.length), el("h2", null, st.title));
+    if (st.intro) s.append(el("p", "intro", st.intro));
+    const items = el("div", "items");
+    st.items.forEach((it) => items.append(item(it)));
+    s.append(items);
+    const nav = el("div", "nav");
+    const back = el("button", "btn quiet", "→ הקודם"); back.type = "button"; back.onclick = () => show(i);
+    const next = el("button", "btn primary", i === STEPS.length - 1 ? "לסיום ←" : "הבא ←"); next.type = "button"; next.onclick = () => show(i + 2);
+    nav.append(back, next); s.append(nav);
+    screens.push(s);
+  });
+  // מסך סיום
+  {
+    const s = el("section", "sheet step final"); s.dataset.title = "סיום";
+    s.append(art(STEPS.length + 1));
+    s.append(el("p", "eyebrow", "סיום"), el("h2", null, "תודה. זה כל מה שצריך כדי להתחיל."));
+    s.append(el("p", "intro", "אעבור על התשובות לפני הפגישה, ואגיע אליה עם כיוון ראשון לאתר."));
+    const count = el("p", "count"); count.id = "count"; s.append(count);
+    const items = el("div", "items");
+    const g = el("div", "fields"); g.append(textQ("מי מילא את השאלון", 1), textQ("תאריך", 1));
+    items.append(g); s.append(items);
+    const send = el("div", "send");
+    send.innerHTML =
+      '<div id="send-box" class="send-box"><div class="actions"><button class="btn primary" id="send-btn" type="button">שליחה</button>' +
+      '<button class="btn" id="fallback-btn" type="button" hidden>הורדת PDF במקום</button></div>' +
+      '<p id="status" role="status"></p></div>' +
+      '<div id="done" class="done" hidden tabindex="-1"><p class="done-title">התשובות נשלחו. תודה רבה!</p><p class="done-to" id="done-to"></p>' +
+      '<div id="ask-save"><p class="done-q">רוצים לשמור עותק לעצמכם, כקובץ PDF?</p>' +
+      '<div class="actions"><button class="btn primary" id="save-btn" type="button">כן, להוריד PDF</button>' +
+      '<button class="btn quiet" id="no-save" type="button">לא, תודה</button></div></div>' +
+      '<p id="save-status" role="status"></p></div>';
+    s.append(send);
+    const nav = el("div", "nav");
+    const back = el("button", "btn quiet", "→ חזרה לשאלות"); back.type = "button"; back.onclick = () => show(STEPS.length);
+    const clear = el("button", "btn quiet", "ניקוי הטופס"); clear.type = "button"; clear.id = "clear-btn";
+    nav.append(back, clear); s.append(nav);
+    screens.push(s);
+  }
+  screens.forEach((s) => { s.hidden = true; main.append(s); });
+
+  /* ---------- ניווט ---------- */
+  const bar = $("bar");
+  STEPS.forEach((st, i) => { const b = el("button"); b.type = "button"; b.title = st.title; b.setAttribute("aria-label", "שלב " + (i + 1) + ": " + st.title); b.onclick = () => show(i + 1); bar.append(b); });
+  let current = 0;
+  function show(n) {
+    current = Math.max(0, Math.min(screens.length - 1, n));
+    screens.forEach((s, i) => { s.hidden = i !== current; });
+    document.documentElement.style.setProperty("--p", String(current / (screens.length - 1)));
+    bar.hidden = current === 0;
+    [...bar.children].forEach((b, i) => { b.className = i + 1 === current ? "now" : (i + 1 < current ? "done" : ""); });
+    $("where").textContent = current === 0 ? "" : current <= STEPS.length ? STEPS[current - 1].title : "סיום";
+    if (current === screens.length - 1) updateCount();
+    try { localStorage.setItem(DRAFT_KEY + "-step", String(current)); } catch {}
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ---------- טיוטה בדפדפן של מי שממלא ---------- */
+  function draftData() {
+    const d = {};
+    main.querySelectorAll("input, textarea").forEach((c) => {
+      if (!c.id) return;
+      if (c.type === "radio" || c.type === "checkbox") { if (c.checked) d[c.id] = true; }
+      else if (c.value) d[c.id] = c.value;
+    });
+    return d;
+  }
+  function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData())); } catch {} }
+  function applyDraft(d) {
+    Object.entries(d).forEach(([id, v]) => { const c = $(id); if (!c) return; if (c.type === "radio" || c.type === "checkbox") c.checked = !!v; else c.value = v; });
+  }
+  function loadDraft() {
+    try {
+      applyDraft(JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}"));
+      return parseInt(localStorage.getItem(DRAFT_KEY + "-step") || "0", 10) || 0;
+    } catch { return 0; }
+  }
+  const newId = () => { const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"; return [...crypto.getRandomValues(new Uint8Array(20))].map((b) => abc[b % 62]).join(""); };
+  function formId() {
+    let id = ""; try { id = localStorage.getItem(ID_KEY) || ""; } catch {}
+    if (!/^[A-Za-z0-9]{20}$/.test(id)) { id = newId(); try { localStorage.setItem(ID_KEY, id); } catch {} }
+    return id;
+  }
+  main.addEventListener("input", saveDraft);
+  main.addEventListener("change", saveDraft);
+  // לחיצה שנייה על גלולה מסומנת מבטלת את הבחירה
+  main.addEventListener("click", (e) => {
+    const i = e.target.closest(".pill")?.querySelector("input");
+    if (!i || e.target !== i) return;
+    if (i.dataset.was === "1") { i.checked = false; i.dataset.was = ""; saveDraft(); }
+    else { main.querySelectorAll('input[name="' + i.name + '"]').forEach((r) => (r.dataset.was = "")); i.dataset.was = "1"; }
+  });
+
+  /* ---------- איסוף התשובות ---------- */
+  function collect() {
+    return [...main.querySelectorAll("section.step")].map((s) => {
+      const items = [];
+      s.querySelectorAll(".items > *").forEach((node) => {
+        const blocks = node.matches(".fields") ? [...node.children] : [node];
+        blocks.forEach((b) => {
+          if (b.matches(".yn")) {
+            const c = b.querySelector("input:checked");
+            items.push({ q: b.dataset.q, a: c ? c.value : "", options: [...b.querySelectorAll("input")].map((i) => i.value), chosen: c ? [c.value] : [] });
+          } else if (b.matches(".checks")) {
+            const chosen = [...b.querySelectorAll("input[type=checkbox]:checked")].map((i) => i.value);
+            const other = (b.querySelector("[data-other]")?.value || "").trim();
+            const all = chosen.concat(other ? ["אחר: " + other] : []);
+            items.push({ q: b.dataset.q, a: all.join(", "), options: [...b.querySelectorAll("input[type=checkbox]")].map((i) => i.value).concat(other ? ["אחר: " + other] : []), chosen: all });
+          } else {
+            const c = b.querySelector("input, textarea");
+            items.push({ q: c.dataset.q, a: c.value.trim(), f: node.matches(".fields") });
+          }
+        });
+      });
+      return { title: s.dataset.title, items };
+    });
+  }
+  const answer = (q) => { for (const s of collect()) for (const it of s.items) if (it.q === q && it.a) return it.a; return ""; };
+  function updateCount() {
+    const all = collect().slice(0, STEPS.length).flatMap((s) => s.items);
+    const done = all.filter((i) => i.a).length;
+    $("count").textContent = "עניתם על " + done + " מתוך " + all.length + " שאלות. אפשר לשלוח גם כשחלק נשארו ריקות, ונשלים אותן בפגישה.";
+  }
+  const filled = (sections) => sections.map((s) => ({ title: s.title, items: s.items.filter((i) => i.a) })).filter((s) => s.items.length);
+
+  /* ---------- PDF: נראה כמו הטופס, נבנה מתמונות של קטעים כדי שהעברית תוצג נכון ---------- */
+  function pdfBlocks(sections) {
+    const root = $("pdf"); root.replaceChildren();
+    const head = el("div", "blk ph");
+    const mk = el("div", "mk", "דולב"); mk.append(el("small", null, "שירותי תוכנה"));
+    head.append(mk, el("h1", null, "שאלון היכרות לבניית אתר"), el("p", null, [answer("שם העסק"), answer("תאריך")].filter(Boolean).join(" · ")), el("hr"));
+    root.append(head);
+    const rowEl = (i) => {
+      const r = el("div", "row");
+      r.append(el("div", "ql", i.q));
+      if (i.options) {
+        const o = el("div", "opts");
+        i.options.forEach((x) => o.append(el("span", i.chosen.includes(x) ? "opt on" : "opt", x)));
+        r.append(o);
+      } else r.append(el("div", "ans", i.a));
+      return r;
+    };
+    filled(sections).forEach((s) => {
+      const f = s.items.filter((i) => i.f);
+      if (f.length) {
+        const b = el("div", "blk st"); b.append(el("h2", null, s.title));
+        const g = el("div", "grid"); f.forEach((i) => g.append(rowEl(i))); b.append(g); root.append(b);
+      }
+      s.items.filter((i) => !i.f).forEach((it, k) => {
+        const head = k === 0 && !f.length;
+        const b = el("div", head ? "blk st" : "blk");
+        if (head) b.append(el("h2", null, s.title));
+        b.append(rowEl(it));
+        root.append(b);
+      });
+    });
+    return [...root.children];
+  }
+  async function buildPdf() {
+    if (!window.html2canvas || !window.jspdf) throw { code: "pdf_lib" };
+    try { await document.fonts.ready; } catch {}
+    const blocks = pdfBlocks(collect());
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: "pt", format: "a4", compress: true });
+    const PW = 595.28, PH = 841.89, top = 30, bottom = 40;
+    const room = PH - top - bottom;
+    let y = top;
+    for (const b of blocks) {
+      const c = await html2canvas(b, { scale: 1.6, backgroundColor: "#ffffff", logging: false,
+        // html2canvas לא מכיר color-mix של הרקע המתחלף, ולכן בעותק שהוא מצייר הרקע הוא צבע רגיל
+        onclone: (doc) => doc.documentElement.style.setProperty("--bg", "#ffffff") });
+      const w = PW, h = c.height * PW / c.width;
+      if (y + h > top + room && y > top) { pdf.addPage(); y = top; }
+      if (h <= room) { pdf.addImage(c.toDataURL("image/jpeg", 0.8), "JPEG", 0, y, w, h); y += h; continue; }
+      // קטע ארוך מעמוד: חותכים אותו לפרוסות
+      const slicePx = Math.floor(room * c.width / PW);
+      for (let sy = 0; sy < c.height; sy += slicePx) {
+        const part = document.createElement("canvas"); part.width = c.width; part.height = Math.min(slicePx, c.height - sy);
+        part.getContext("2d").drawImage(c, 0, sy, c.width, part.height, 0, 0, c.width, part.height);
+        if (sy > 0) { pdf.addPage(); y = top; }
+        const ph = part.height * PW / c.width;
+        pdf.addImage(part.toDataURL("image/jpeg", 0.8), "JPEG", 0, y, w, ph); y += ph;
+      }
+    }
+    const n = pdf.getNumberOfPages();
+    for (let p = 1; p <= n; p++) {
+      // מספר העמוד מצויר באותו גופן כמו שאר הקובץ
+      const c = document.createElement("canvas"); c.width = 200; c.height = 40;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 200, 40);
+      g.font = "400 22px Assistant, Arial, sans-serif"; g.fillStyle = "#8a97a8"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(p + " / " + n, 100, 20);
+      pdf.setPage(p); pdf.addImage(c.toDataURL("image/png"), "PNG", PW / 2 - 25, PH - 30, 50, 10);
+    }
+    $("pdf").replaceChildren();
+    return pdf.output("blob");
+  }
+  const pdfName = () => ["שאלון-אתר"].concat(answer("שם העסק") || []).join("-").replace(/[\\/:*?"<>|]+/g, "").trim().replace(/\s+/g, "-") + ".pdf";
+  const blobToBase64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+
+  /* ---------- שליחה: לשרת ב-Apps Script, ששומר בגיליון ושולח את המייל ---------- */
+  const statusEl = $("status");
+  const say = (text, kind, node = statusEl) => { node.textContent = text; node.className = kind || ""; };
+  let lastPdf = null;
+  const ERRORS = {
+    daily_limit: "היום כבר נשלחו הרבה שאלונים. אפשר להוריד את ה-PDF ולשלוח לי אותו בוואטסאפ או במייל.",
+    too_big: "השאלון ארוך מדי לשליחה. אפשר להוריד את ה-PDF ולשלוח לי אותו בוואטסאפ או במייל.",
+    network: "אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.",
+  };
+  const offerFallback = () => { $("fallback-btn").hidden = false; };
+  const sendBtn = $("send-btn");
+
+  sendBtn.onclick = async () => {
+    if (!SCRIPT_URL) { say("השליחה עוד לא הוגדרה. אפשר להוריד את ה-PDF ולשלוח לי אותו בוואטסאפ או במייל.", "bad"); offerFallback(); return; }
+    sendBtn.disabled = true; say("שולח…");
+    const sections = collect().map((s) => ({ title: s.title, items: s.items.map((i) => ({ q: i.q, a: i.a })) }));
+    let pdf = "";
+    try { lastPdf = await buildPdf(); pdf = await blobToBase64(lastPdf); } catch { lastPdf = null; }
+    let res;
+    try {
+      // בלי Content-Type של JSON, כדי שהדפדפן לא ישלח בקשת preflight ש-Apps Script לא עונה עליה
+      const r = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ id: formId(), draft: draftData(), sections, pdf }) });
+      res = await r.json();
+    } catch { res = { ok: false, error: "network" }; }
+    if (res.ok) {
+      say("");
+      $("send-box").hidden = true;
+      $("done-to").textContent = (res.client ? "עותק נשלח גם אליכם, ל-" + res.client + "." : "") +
+        (res.withPdf ? "" : " ה-PDF לא צורף, ולכן התשובות בגוף המייל.");
+      $("done").hidden = false; $("done").focus();
+    } else {
+      say((ERRORS[res.error] || "השליחה לא הצליחה. נסו שוב בעוד רגע, או הורידו את ה-PDF ושלחו לי אותו.") + " (קוד: " + (res.error || "unknown") + ")", "bad");
+      offerFallback();
+    }
+    sendBtn.disabled = false;
+  };
+
+  // הורדה רגילה של קובץ: כאן העמוד לא רץ בתוך claude.ai, ולכן אין צורך ביכולת מיוחדת
+  async function savePdf(btn, node) {
+    btn.disabled = true; say("מכין את הקובץ…", "", node);
+    try {
+      const blob = lastPdf || (lastPdf = await buildPdf());
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = pdfName();
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      say("הקובץ ירד.", "ok", node); return true;
+    } catch { say("לא הצלחתי להכין את הקובץ. נסו שוב.", "bad", node); return false; }
+    finally { btn.disabled = false; }
+  }
+  $("save-btn").onclick = async () => { if (await savePdf($("save-btn"), $("save-status"))) $("ask-save").hidden = true; };
+  $("no-save").onclick = () => { $("ask-save").hidden = true; };
+  $("fallback-btn").onclick = () => savePdf($("fallback-btn"), statusEl);
+
+  const clearBtn = $("clear-btn");
+  clearBtn.onclick = () => {
+    if (clearBtn.dataset.armed !== "1") { clearBtn.dataset.armed = "1"; clearBtn.textContent = "ללחוץ שוב כדי למחוק את כל התשובות"; setTimeout(() => { clearBtn.dataset.armed = ""; clearBtn.textContent = "ניקוי הטופס"; }, 4000); return; }
+    main.querySelectorAll("input, textarea").forEach((c) => { if (c.type === "radio" || c.type === "checkbox") c.checked = false; else c.value = ""; });
+    try { [DRAFT_KEY, ID_KEY].forEach((k) => localStorage.removeItem(k)); } catch {}
+    clearBtn.dataset.armed = ""; clearBtn.textContent = "ניקוי הטופס"; say(""); lastPdf = null; $("send-box").hidden = false; $("done").hidden = true; $("ask-save").hidden = false; $("fallback-btn").hidden = true; show(0);
+  };
+
+  // ‎?new‎: שאלון ריק. ‎?edit=<מזהה>‎: השאלון שנשלח, נטען מהגיליון, ושליחה ממנו מעדכנת את אותה שורה
+  const params = new URLSearchParams(location.search);
+  const editId = params.get("edit") || "";
+  if (params.has("new") || editId) {
+    try { [DRAFT_KEY, DRAFT_KEY + "-step", ID_KEY].forEach((k) => localStorage.removeItem(k)); } catch {}
+    try { history.replaceState(null, "", location.pathname); } catch {}
+  }
+  if (/^[A-Za-z0-9]{20}$/.test(editId) && SCRIPT_URL) {
+    show(0);
+    const note = el("p", "loading", "טוען את התשובות שלכם…"); note.setAttribute("role", "status");
+    screens[0].prepend(note);
+    fetch(SCRIPT_URL + "?id=" + editId).then((r) => r.json()).then((res) => {
+      if (!res.ok) throw res;
+      applyDraft(res.d || {}); saveDraft();
+      try { localStorage.setItem(ID_KEY, editId); } catch {}
+      note.remove(); show(1);
+    }).catch(() => { note.textContent = "לא הצלחתי לטעון את התשובות. אפשר למלא את השאלון מחדש, או לפנות אליי."; note.className = "loading bad"; });
+  } else show(loadDraft());
+})();
+</script>
+</body>
+</html>
